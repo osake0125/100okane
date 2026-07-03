@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10えんだま ガッチャンコ！</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6eddc;
+    --paper:#fffdf6;
+    --ink:#5b4636;
+    --ink-soft:#8c7560;
+    --ten:#e8b97c;
+    --ten-edge:#8a5a2b;
+    --ten-ink:#6b3f12;
+    --hund:#e9e9e4;
+    --hund-edge:#8b8b86;
+    --hund-ink:#5f5f5a;
+    --blue:#4f86c6;
+    --blue-soft:#dcebfa;
+    --red:#e8806f;
+    --green:#7fb069;
+    --yellow:#f2c14e;
+    --coin:56px;
+    --r1:48% 52% 51% 49% / 52% 47% 53% 48%;
+    --r2:51% 49% 48% 52% / 49% 53% 47% 51%;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  [hidden]{ display:none !important; }
+  .time-toggle{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .tg-btn{
+    background:var(--paper); border:3px solid var(--ink-soft); color:var(--ink-soft);
+    border-radius:99px; font-family:inherit; font-weight:900;
+    font-size:clamp(14px,3vw,18px); padding:8px 22px; cursor:pointer;
+  }
+  .tg-btn.selected{ background:var(--yellow); border-color:var(--ink); color:var(--ink); box-shadow:0 3px 0 rgba(91,70,54,.2); transform:scale(1.05); }
+  .tg-btn:focus-visible{ outline:4px dashed var(--blue); outline-offset:3px; }
+  .hud-box.finish{
+    background:var(--red); color:#fff;
+    font-family:inherit; cursor:pointer;
+    box-shadow:0 4px 0 rgba(91,70,54,.25);
+  }
+  .hud-box.finish:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(91,70,54,.25); }
+  .hud-box.finish:focus-visible{ outline:4px dashed var(--blue); outline-offset:3px; }
+  html,body{ height:100%; }
+  body{
+    font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDGothic","Yu Gothic",sans-serif;
+    font-weight:700;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 18%, rgba(232,128,111,.07) 0 70px, transparent 71px),
+      radial-gradient(circle at 85% 12%, rgba(79,134,198,.08) 0 60px, transparent 61px),
+      radial-gradient(circle at 78% 86%, rgba(242,193,78,.10) 0 80px, transparent 81px),
+      var(--bg);
+    display:flex; flex-direction:column; align-items:center;
+    min-height:100%;
+    user-select:none;
+  }
+  .wrap{ width:100%; max-width:880px; padding:12px 14px 24px; display:flex; flex-direction:column; gap:12px; flex:1; }
+
+  /* ───── タイトル画面 ───── */
+  .screen{ display:none; flex-direction:column; gap:14px; flex:1; }
+  .screen.show{ display:flex; animation:fadein .35s ease; }
+  @keyframes fadein{ from{ opacity:0; transform:translateY(8px);} to{ opacity:1; transform:none;} }
+
+  .title-card{
+    background:var(--paper);
+    border:4px solid var(--ink);
+    border-radius:36px 30px 34px 28px / 30px 36px 28px 34px;
+    padding:26px 18px 30px;
+    text-align:center;
+    box-shadow:0 6px 0 rgba(91,70,54,.18);
+    margin-top:18px;
+  }
+  .logo-coins{ display:flex; justify-content:center; align-items:flex-end; gap:6px; margin-bottom:10px; height:84px; }
+  .logo-coins .coin{ position:relative; animation:bob 2.4s ease-in-out infinite; }
+  .logo-coins .coin:nth-child(2){ animation-delay:.3s; }
+  .logo-coins .coin:nth-child(3){ animation-delay:.6s; }
+  @keyframes bob{ 0%,100%{ transform:translateY(0) rotate(-3deg);} 50%{ transform:translateY(-10px) rotate(3deg);} }
+  h1{ font-size:clamp(26px,6vw,44px); font-weight:900; letter-spacing:.04em; }
+  h1 .gacha{ color:var(--red); display:inline-block; transform:rotate(-2deg); }
+  .subtitle{ color:var(--ink-soft); font-size:clamp(13px,2.6vw,17px); margin-top:8px; }
+
+  .mode-btns{ display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .mode-btn{
+    flex:1 1 260px; max-width:380px;
+    background:var(--paper);
+    border:4px solid var(--ink);
+    border-radius:26px 22px 28px 20px / 22px 28px 20px 26px;
+    padding:18px 14px 16px;
+    font-family:inherit; font-weight:900; color:var(--ink);
+    cursor:pointer; text-align:center;
+    box-shadow:0 6px 0 rgba(91,70,54,.18);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .mode-btn:hover{ transform:translateY(-3px) rotate(-.4deg); }
+  .mode-btn:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(91,70,54,.18); }
+  .mode-btn:focus-visible{ outline:4px dashed var(--blue); outline-offset:4px; }
+  .mode-btn .big{ font-size:clamp(20px,4.4vw,27px); display:block; }
+  .mode-btn .small{ display:block; font-size:clamp(12px,2.6vw,15px); color:var(--ink-soft); font-weight:700; margin-top:6px; }
+  .mode-btn .emo{ font-size:32px; display:block; margin-bottom:4px; }
+  .mode-btn.a .big{ color:var(--blue); }
+  .mode-btn.b .big{ color:var(--red); }
+
+  .howto{
+    background:rgba(255,253,246,.7);
+    border:3px dashed var(--ink-soft);
+    border-radius:20px;
+    padding:12px 16px;
+    font-size:clamp(12px,2.6vw,15px);
+    color:var(--ink-soft);
+    text-align:center;
+    line-height:1.8;
+  }
+
+  /* ───── ゲーム画面 ───── */
+  .hud{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .hud-box{
+    background:var(--paper);
+    border:3px solid var(--ink);
+    border-radius:18px 14px 16px 14px / 14px 18px 14px 16px;
+    padding:6px 16px;
+    font-size:clamp(16px,3.4vw,21px);
+    font-weight:900;
+    display:flex; align-items:center; gap:8px;
+    box-shadow:0 3px 0 rgba(91,70,54,.15);
+  }
+  .hud-box.time.low{ color:#c0392b; animation:pulse .6s ease-in-out infinite; }
+  @keyframes pulse{ 50%{ transform:scale(1.07);} }
+  .time-bar{
+    flex:1; height:16px;
+    background:var(--paper);
+    border:3px solid var(--ink);
+    border-radius:99px;
+    overflow:hidden;
+  }
+  .time-bar i{
+    display:block; height:100%; width:100%;
+    background:repeating-linear-gradient(-45deg,var(--green) 0 10px,#93c47d 10px 20px);
+    transition:width 1s linear;
+  }
+  .time-bar i.low{ background:repeating-linear-gradient(-45deg,var(--red) 0 10px,#f0a090 10px 20px); }
+
+  .question{
+    background:var(--paper);
+    border:4px solid var(--ink);
+    border-radius:26px 20px 24px 22px / 20px 26px 22px 24px;
+    padding:14px 18px;
+    text-align:center;
+    font-size:clamp(20px,4.6vw,30px);
+    font-weight:900;
+    line-height:1.6;
+    box-shadow:0 5px 0 rgba(91,70,54,.18);
+  }
+  .question .num{ color:var(--red); font-size:1.2em; padding:0 2px; }
+  .question .num.blue{ color:var(--blue); }
+
+  .stage{
+    position:relative;
+    background:var(--paper);
+    border:4px solid var(--ink);
+    border-radius:24px;
+    height:clamp(260px,42vh,360px);
+    overflow:hidden;
+    box-shadow:0 5px 0 rgba(91,70,54,.18);
+  }
+  .room{
+    position:absolute;
+    border:4px dashed var(--blue);
+    background:var(--blue-soft);
+    border-radius:22px 18px 20px 18px / 18px 22px 18px 20px;
+    opacity:0;
+    transition:opacity .4s ease;
+  }
+  .room.show{ opacity:1; }
+  .room .room-label{
+    position:absolute; top:-2px; left:10px; transform:translateY(-55%);
+    background:var(--blue); color:#fff;
+    font-size:clamp(11px,2.2vw,14px); font-weight:900;
+    padding:2px 12px; border-radius:99px;
+    white-space:nowrap;
+  }
+  .room.ready{ border-color:var(--red); box-shadow:0 0 0 4px rgba(232,128,111,.3); }
+  .room-tap{
+    position:absolute; z-index:5;
+    background:none; border:none; padding:0;
+    cursor:pointer;
+    display:flex; align-items:flex-end; justify-content:center;
+    font-family:inherit;
+  }
+  .room-tap .tap-label{
+    background:var(--red); color:#fff;
+    font-weight:900; font-size:clamp(12px,2.6vw,16px);
+    padding:4px 14px; border-radius:99px;
+    margin-bottom:-13px;
+    white-space:nowrap;
+    box-shadow:0 3px 0 rgba(91,70,54,.3);
+    animation:hintbob 1s ease-in-out infinite;
+  }
+  .room-tap:focus-visible .tap-label{ outline:4px dashed var(--blue); outline-offset:3px; }
+  .coin.hund.crackable{ cursor:pointer; }
+  .coin.hund.crackable .body{ box-shadow:inset -3px -4px 0 rgba(139,139,134,.3), 0 0 0 4px rgba(232,128,111,.3); }
+  .coin.hund.crackable::after{
+    content:"タッチ！";
+    position:absolute; left:50%; bottom:-16px; transform:translateX(-50%);
+    background:var(--red); color:#fff;
+    font-size:11px; font-weight:900;
+    padding:1px 9px; border-radius:99px;
+    white-space:nowrap;
+    animation:hintbob 1s ease-in-out infinite;
+  }
+  .row-badge{
+    position:absolute;
+    background:var(--yellow);
+    border:3px solid var(--ink);
+    color:var(--ink);
+    font-weight:900;
+    font-size:clamp(12px,2.4vw,16px);
+    padding:2px 10px;
+    border-radius:99px;
+    opacity:0; transform:scale(.5);
+    transition:opacity .3s ease, transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .row-badge.show{ opacity:1; transform:scale(1); }
+
+  .coin{
+    position:absolute;
+    width:var(--coin); height:var(--coin);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-weight:900;
+    transition:left .6s cubic-bezier(.45,.05,.35,1), top .6s cubic-bezier(.45,.05,.35,1), transform .45s ease, opacity .45s ease;
+    z-index:2;
+  }
+  .coin .body{
+    position:absolute; inset:0;
+    border:3px solid;
+    border-radius:var(--r1);
+  }
+  .coin:nth-child(even) .body{ border-radius:var(--r2); }
+  .coin.ten .body{ background:var(--ten); border-color:var(--ten-edge); box-shadow:inset -3px -4px 0 rgba(138,90,43,.25); }
+  .coin.hund .body{ background:var(--hund); border-color:var(--hund-edge); box-shadow:inset -3px -4px 0 rgba(139,139,134,.3); }
+  .coin .eyes{ position:relative; display:flex; gap:26%; width:60%; justify-content:center; margin-top:14%; }
+  .coin .eyes i{ width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .coin .mouth{ position:relative; width:26%; height:24%; border:2.5px solid currentColor; border-top:none; border-left:none; border-right:none; border-radius:0 0 99px 99px; }
+  .coin .val{ position:relative; font-size:calc(var(--coin) * .26); line-height:1; margin-top:2%; }
+  .coin.ten{ color:var(--ten-ink); }
+  .coin.hund{ color:var(--hund-ink); }
+  .coin.pop{ animation:pop .35s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes pop{ 0%{ transform:scale(0);} 100%{ transform:scale(1);} }
+  .coin.gone{ transform:scale(0) rotate(120deg); opacity:0; }
+  .coin.happy{ animation:happy .55s ease infinite; }
+  @keyframes happy{ 0%,100%{ transform:translateY(0) rotate(-6deg);} 50%{ transform:translateY(-16px) rotate(6deg);} }
+  .coin.oops{ animation:oops .5s ease; }
+  @keyframes oops{ 0%,100%{ transform:rotate(0);} 25%{ transform:rotate(-16deg);} 60%{ transform:rotate(12deg);} }
+  .coin.crack{ animation:crack .45s ease; }
+  @keyframes crack{ 0%,100%{ transform:scale(1) rotate(0);} 20%{ transform:scale(1.12) rotate(-7deg);} 45%{ transform:scale(.95) rotate(6deg);} 70%{ transform:scale(1.1) rotate(-4deg);} }
+
+  .burst{
+    position:absolute;
+    z-index:6;
+    transform:translate(-50%,-50%);
+    font-size:clamp(20px,4.4vw,30px);
+    font-weight:900;
+    color:var(--red);
+    text-shadow:0 0 0 #fff, 2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff;
+    white-space:nowrap;
+    animation:burst .9s ease forwards;
+    pointer-events:none;
+  }
+  .burst.blue{ color:var(--blue); }
+  @keyframes burst{
+    0%{ transform:translate(-50%,-50%) scale(.2) rotate(-8deg); opacity:0; }
+    25%{ transform:translate(-50%,-50%) scale(1.25) rotate(3deg); opacity:1; }
+    60%{ transform:translate(-50%,-50%) scale(1) rotate(-2deg); opacity:1; }
+    100%{ transform:translate(-50%,-60%) scale(1); opacity:0; }
+  }
+  .feedback{
+    position:absolute; inset:0; z-index:7;
+    display:flex; align-items:center; justify-content:center;
+    text-align:center;
+    font-size:clamp(26px,6vw,48px); font-weight:900;
+    pointer-events:none;
+    opacity:0;
+  }
+  .feedback.show{ animation:fbpop 1s ease forwards; }
+  @keyframes fbpop{
+    0%{ transform:scale(.3) rotate(-5deg); opacity:0; }
+    25%{ transform:scale(1.15) rotate(2deg); opacity:1; }
+    60%{ transform:scale(1) rotate(0deg); opacity:1; }
+    100%{ transform:scale(1) translateY(-12px); opacity:0; }
+  }
+  .feedback.good{ color:var(--green); text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff; }
+  .feedback.bad{ color:var(--red); text-shadow:2px 2px 0 #fff,-2px 2px 0 #fff,2px -2px 0 #fff,-2px -2px 0 #fff; }
+
+  .hint-btn{
+    position:absolute; right:10px; bottom:10px; z-index:5;
+    background:var(--yellow);
+    border:3px solid var(--ink);
+    border-radius:18px 14px 16px 14px / 14px 18px 14px 16px;
+    font-family:inherit; font-weight:900; color:var(--ink);
+    font-size:clamp(15px,3vw,19px);
+    padding:10px 18px;
+    cursor:pointer;
+    box-shadow:0 4px 0 rgba(91,70,54,.25);
+    animation:hintbob 1.6s ease-in-out infinite;
+  }
+  @keyframes hintbob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-5px);} }
+  .hint-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(91,70,54,.25); }
+  .hint-btn:focus-visible{ outline:4px dashed var(--blue); outline-offset:3px; }
+  .hint-btn[disabled]{ display:none; }
+
+  .answers{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  @media (max-width:560px){ .answers{ grid-template-columns:repeat(2,1fr); } }
+  .ans-btn{
+    background:var(--paper);
+    border:4px solid var(--ink);
+    border-radius:22px 18px 20px 18px / 18px 22px 18px 20px;
+    font-family:inherit; font-weight:900; color:var(--ink);
+    font-size:clamp(24px,5.4vw,36px);
+    padding:14px 6px;
+    cursor:pointer;
+    box-shadow:0 5px 0 rgba(91,70,54,.2);
+    transition:transform .1s ease, box-shadow .1s ease, background .2s;
+  }
+  .ans-btn:hover{ transform:translateY(-3px); }
+  .ans-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(91,70,54,.2); }
+  .ans-btn:focus-visible{ outline:4px dashed var(--blue); outline-offset:3px; }
+  .ans-btn.correct{ background:#e6f3df; border-color:var(--green); color:#3f6e32; }
+  .ans-btn.wrong{ background:#fbe6e2; border-color:var(--red); color:#a8443a; opacity:.55; }
+  .ans-btn[disabled]{ cursor:default; }
+
+  .quit-btn{
+    align-self:center;
+    background:none; border:none;
+    font-family:inherit; font-weight:700;
+    color:var(--ink-soft); font-size:14px;
+    text-decoration:underline dashed;
+    cursor:pointer; padding:4px 10px;
+  }
+
+  /* ───── けっか画面 ───── */
+  .result-card{
+    background:var(--paper);
+    border:4px solid var(--ink);
+    border-radius:36px 30px 34px 28px / 30px 36px 28px 34px;
+    padding:30px 18px;
+    text-align:center;
+    box-shadow:0 6px 0 rgba(91,70,54,.18);
+    margin-top:24px;
+  }
+  .result-score{ font-size:clamp(34px,8vw,58px); font-weight:900; margin:8px 0; }
+  .result-score b{ color:var(--red); font-size:1.3em; }
+  .result-msg{ font-size:clamp(18px,4vw,26px); font-weight:900; color:var(--blue); margin-top:6px; }
+  .result-coins{ display:flex; justify-content:center; gap:4px; flex-wrap:wrap; margin-top:16px; min-height:50px; }
+  .result-coins .coin{ position:relative; animation:happy .7s ease infinite; }
+  .again-btns{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+  .again-btn{
+    background:var(--green); color:#fff;
+    border:4px solid var(--ink);
+    border-radius:22px 18px 20px 18px / 18px 22px 18px 20px;
+    font-family:inherit; font-weight:900;
+    font-size:clamp(17px,3.6vw,22px);
+    padding:12px 26px;
+    cursor:pointer;
+    box-shadow:0 5px 0 rgba(91,70,54,.25);
+  }
+  .again-btn.alt{ background:var(--blue); }
+  .again-btn.home{ background:var(--paper); color:var(--ink); }
+  .again-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(91,70,54,.25); }
+  .again-btn:focus-visible{ outline:4px dashed var(--red); outline-offset:3px; }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.01s !important; animation-iteration-count:1 !important; transition-duration:.15s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- タイトル -->
+  <section class="screen show" id="screen-title">
+    <div class="title-card">
+      <div class="logo-coins" id="logo-coins"></div>
+      <h1>10えんだま <span class="gacha">ガッチャンコ！</span></h1>
+      <p class="subtitle">10えんだまが 10こ あつまると…… 100えんだまに へんしん！</p>
+    </div>
+    <div class="time-toggle" role="group" aria-label="タイムの せってい">
+      <button class="tg-btn selected" id="tg-timed">⏱ タイムあり（1ぷん）</button>
+      <button class="tg-btn" id="tg-free">🐢 タイムなし（ゆっくり）</button>
+    </div>
+    <div class="mode-btns">
+      <button class="mode-btn a" id="btn-mode-a">
+        <span class="emo">🧲</span>
+        <span class="big">あつめる れんしゅう</span>
+        <span class="small">「10を 14こ あつめた かずは？」<br>10えんだまを あつめて こたえよう</span>
+      </button>
+      <button class="mode-btn b" id="btn-mode-b">
+        <span class="emo">🔨</span>
+        <span class="big">ばらす れんしゅう</span>
+        <span class="small">「230は 10を なんこ あつめた かず？」<br>100えんだまを パカン！と わろう</span>
+      </button>
+    </div>
+    <div class="howto">10えんだまが 10こ あつまったら、<b>タッチで ガッチャンコ！</b><br>100えんだまも <b>タッチで パカン！</b>と われるよ。こたえの ボタンを おしてね！</div>
+  </section>
+
+  <!-- ゲーム -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="hud-box time" id="hud-time">⏱ <span id="time-num">60</span></div>
+      <div class="time-bar" id="time-bar"><i id="time-fill"></i></div>
+      <button class="hud-box finish" id="btn-finish" hidden>✋ おわりにする</button>
+      <div class="hud-box">⭐ <span id="score-num">0</span></div>
+    </div>
+    <div class="question" id="question"></div>
+    <div class="stage" id="stage">
+      <div class="feedback" id="feedback"></div>
+    </div>
+    <div class="answers" id="answers"></div>
+    <button class="quit-btn" id="btn-quit">やめて さいしょに もどる</button>
+  </section>
+
+  <!-- けっか -->
+  <section class="screen" id="screen-result">
+    <div class="result-card">
+      <div style="font-size:clamp(18px,4vw,24px);" id="result-head">⏱ じかんに なったよ！</div>
+      <div class="result-score"><b id="result-num">0</b> もん せいかい！</div>
+      <div class="result-msg" id="result-msg"></div>
+      <div class="result-coins" id="result-coins"></div>
+    </div>
+    <div class="again-btns">
+      <button class="again-btn" id="btn-again">もういちど！</button>
+      <button class="again-btn alt" id="btn-other">べつの モード</button>
+      <button class="again-btn home" id="btn-home">さいしょに もどる</button>
+    </div>
+  </section>
+</div>
+
+<script>
+"use strict";
+(() => {
+  // ───────── どうぐ ─────────
+  const $ = (id) => document.getElementById(id);
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+
+  // ───────── おと（WebAudio・しっぱいしても だいじょうぶ） ─────────
+  let actx = null;
+  function beep(freqs, dur = 0.12, type = "sine", gain = 0.18) {
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      const t0 = actx.currentTime;
+      freqs.forEach((f, i) => {
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = type;
+        o.frequency.value = f;
+        g.gain.setValueAtTime(gain, t0 + i * dur);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + i * dur + dur);
+        o.connect(g).connect(actx.destination);
+        o.start(t0 + i * dur);
+        o.stop(t0 + i * dur + dur + 0.02);
+      });
+    } catch (e) { /* おとが ならなくても つづける */ }
+  }
+  const sndGood   = () => beep([660, 880], 0.13, "sine", 0.2);
+  const sndBad    = () => beep([180], 0.25, "square", 0.08);
+  const sndGachan = () => beep([440, 590], 0.09, "triangle", 0.18);
+  const sndPakan  = () => beep([520, 390], 0.09, "triangle", 0.18);
+  const sndFinish = () => beep([523, 659, 784, 1047], 0.15, "sine", 0.2);
+
+  // ───────── コインを つくる ─────────
+  function makeCoin(type, size) {
+    const c = document.createElement("div");
+    c.className = "coin " + type;
+    if (size) c.style.setProperty("--coin", size + "px");
+    c.style.width = "var(--coin)";
+    c.style.height = "var(--coin)";
+    c.innerHTML =
+      '<div class="body"></div>' +
+      '<div class="eyes"><i></i><i></i></div>' +
+      '<div class="mouth"></div>' +
+      '<div class="val">' + (type === "ten" ? "10" : "100") + "</div>";
+    return c;
+  }
+
+  // タイトルの ロゴコイン
+  (function logo() {
+    const box = $("logo-coins");
+    const t1 = makeCoin("ten", 56), t2 = makeCoin("hund", 72), t3 = makeCoin("ten", 56);
+    [t1, t2, t3].forEach((c) => { c.style.position = "relative"; box.appendChild(c); });
+  })();
+
+  // ───────── ゲームの じょうたい ─────────
+  const state = {
+    mode: "A",
+    timed: true,
+    score: 0,
+    time: 60,
+    timerId: null,
+    timers: [],     // アニメよう setTimeout
+    answer: 0,
+    locked: false,
+    playing: false,
+  };
+
+  function later(fn, ms) {
+    const id = setTimeout(fn, ms);
+    state.timers.push(id);
+    return id;
+  }
+  function clearAnims() {
+    state.timers.forEach(clearTimeout);
+    state.timers = [];
+  }
+
+  // ───────── がめんの きりかえ ─────────
+  function show(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("show"));
+    $(id).classList.add("show");
+  }
+
+  // ───────── ステージの ヘルパー ─────────
+  const stage = $("stage");
+  function clearStage() {
+    stage.querySelectorAll(".coin, .room, .room-tap, .burst, .row-badge").forEach((el) => el.remove());
+    $("feedback").className = "feedback";
+  }
+  function burst(text, x, y, blue) {
+    const b = document.createElement("div");
+    b.className = "burst" + (blue ? " blue" : "");
+    b.textContent = text;
+    b.style.left = x + "px";
+    b.style.top = y + "px";
+    stage.appendChild(b);
+    later(() => b.remove(), 950);
+  }
+  function coinSize() {
+    const w = stage.clientWidth;
+    return Math.max(30, Math.min(56, Math.floor(w / 13)));
+  }
+  function place(coin, x, y) {
+    coin.style.left = x + "px";
+    coin.style.top = y + "px";
+  }
+
+  // ───────── もんだいを つくる ─────────
+  function questionA() {
+    // n = 11〜29（1のくらいは 1〜9）
+    const tens = rand(1, 2);
+    const ones = rand(1, 9);
+    const n = tens * 10 + ones;
+    const answer = n * 10;
+    const wrongs = new Set([
+      n,                                   // 14
+      tens * 100 + ones,                   // 104
+      ones * 100 + tens * 10,              // 410
+    ]);
+    wrongs.delete(answer);
+    return { n, tens, ones, answer, choices: shuffle([answer, ...wrongs]) };
+  }
+  function questionB() {
+    const h = rand(1, 3);
+    const t = rand(1, 9);
+    const num = h * 100 + t * 10;          // 230
+    const answer = h * 10 + t;             // 23
+    const wrongs = new Set([
+      t * 10 + h,                          // 32
+      num,                                 // 230
+      h * 100 + t,                         // 203
+    ]);
+    wrongs.delete(answer);
+    return { h, t, num, answer, choices: shuffle([answer, ...wrongs]) };
+  }
+
+  // ───────── モードA：あつめる ─────────
+  function buildA(q) {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const cs = coinSize();
+    const groups = q.tens;            // 100のへやの かず（1 か 2）
+    const pad = 10;
+
+    $("question").innerHTML =
+      "10を <span class='num'>" + q.n + "</span>こ あつめた かずは いくつ？";
+
+    // 100のへや
+    const roomW = Math.min(cs * 5 + 36, (W - pad * 3) / (groups === 2 ? 2 : 1.9));
+    const roomH = cs * 2 + 44;
+    const roomY = pad + 18;
+    const rooms = [];
+    for (let g = 0; g < groups; g++) {
+      const room = document.createElement("div");
+      room.className = "room";
+      const rx = pad + g * (roomW + pad);
+      room.style.left = rx + "px";
+      room.style.top = roomY + "px";
+      room.style.width = roomW + "px";
+      room.style.height = roomH + "px";
+      room.innerHTML = "<span class='room-label'>100の へや</span>";
+      stage.appendChild(room);
+      rooms.push({ el: room, x: rx, y: roomY, w: roomW, h: roomH });
+    }
+
+    // コインを バラバラに だす
+    const coins = [];
+    for (let i = 0; i < q.n; i++) {
+      const c = makeCoin("ten", cs);
+      c.classList.add("pop");
+      place(c, rand(pad, W - cs - pad), rand(pad, H - cs - pad));
+      c.style.transform = "rotate(" + rand(-14, 14) + "deg)";
+      stage.appendChild(c);
+      coins.push(c);
+    }
+
+    // あまりの コインの いちばしょ（したの だん）
+    const remY = H - cs - pad - 4;
+    const remStartX = Math.max(pad, (W - q.ones * (cs + 6)) / 2);
+
+    // 10こ あつまった へやを タッチすると ガッチャンコ！
+    function mergeRoom(g) {
+      const r = rooms[g];
+      if (r.merged) return;
+      r.merged = true;
+      if (r.tap) r.tap.remove();
+      r.el.classList.remove("ready");
+      sndGachan();
+      burst("ガッチャンコ！", r.x + r.w / 2, r.y + r.h / 2, false);
+      for (let i = 0; i < 10; i++) {
+        const c = coins[g * 10 + i];
+        place(c, r.x + r.w / 2 - cs / 2, r.y + r.h / 2 - cs / 2);
+        c.classList.add("gone");
+      }
+      const big = makeCoin("hund", Math.floor(cs * 1.35));
+      big.classList.add("pop");
+      place(big, r.x + r.w / 2 - cs * 1.35 / 2, r.y + r.h / 2 - cs * 1.35 / 2);
+      stage.appendChild(big);
+      later(() => { coins.slice(g * 10, g * 10 + 10).forEach((c) => c.remove()); }, 500);
+    }
+
+    for (let g = 0; g < groups; g++) {
+      const r = rooms[g];
+      later(() => {
+        r.el.classList.add("show");
+        const gx = r.x + (r.w - cs * 5 - 16) / 2 + 8;
+        const gy = r.y + 26;
+        for (let i = 0; i < 10; i++) {
+          const c = coins[g * 10 + i];
+          const col = i % 5, row = Math.floor(i / 5);
+          c.style.transform = "rotate(0deg)";
+          place(c, gx + col * (cs + 4), gy + row * (cs + 6));
+        }
+        // 10こ そろったら タッチできるように なる
+        later(() => {
+          if (r.merged) return;
+          r.el.classList.add("ready");
+          const tap = document.createElement("button");
+          tap.className = "room-tap";
+          tap.style.left = r.x + "px";
+          tap.style.top = r.y + "px";
+          tap.style.width = r.w + "px";
+          tap.style.height = r.h + "px";
+          tap.innerHTML = "<span class='tap-label'>タッチして ガッチャンコ！</span>";
+          tap.onclick = () => mergeRoom(g);
+          stage.appendChild(tap);
+          r.tap = tap;
+        }, 700);
+      }, 800 + g * 250);
+    }
+
+    // あまりの コインは きれいに ならぶ
+    later(() => {
+      for (let i = 0; i < q.ones; i++) {
+        const c = coins[groups * 10 + i];
+        c.style.transform = "rotate(0deg)";
+        place(c, remStartX + i * (cs + 6), remY);
+      }
+    }, 800);
+  }
+
+  // ───────── モードB：ばらす ─────────
+  function buildB(q) {
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const cs = coinSize();
+    const pad = 10;
+    const total = q.h * 10 + q.t;
+
+    $("question").innerHTML =
+      "<span class='num blue'>" + q.num + "</span>は、10を なんこ あつめた かず？";
+
+    // レイアウトを 2つの ゾーンに わける
+    // うえの だん：100えんだま ／ そのした：10えんだまの グリッド（かさならない）
+    const bigCs = Math.floor(cs * 1.25);
+    const bandY = pad + 4;                          // 100えんだまの だん
+    const gridTop = bandY + bigCs + 30;             // 「タッチ！」ラベルのぶん あける
+    const rows = Math.ceil(total / 10);
+    const csW = Math.floor((W - pad * 2 - 64) / 10) - 5;
+    const csH = Math.floor((H - gridTop - pad) / rows) - 7;
+    const gridCs = Math.max(20, Math.min(cs, csW, csH));
+    const gridX = pad + 4;
+    const rowGap = gridCs + Math.max(4, Math.min(10, Math.floor((H - gridTop - pad - rows * gridCs) / Math.max(1, rows))));
+    const gridY = gridTop;
+    const slot = (i) => ({
+      x: gridX + (i % 10) * (gridCs + 5),
+      y: gridY + Math.floor(i / 10) * rowGap,
+    });
+
+    // はじめの ならび：100えんだまは うえの だんに
+    const hundCoins = [];
+    const hStartX = Math.max(pad, (W - q.h * (bigCs + 14)) / 2);
+    for (let i = 0; i < q.h; i++) {
+      const c = makeCoin("hund", bigCs);
+      c.classList.add("pop");
+      place(c, hStartX + i * (bigCs + 14), bandY);
+      stage.appendChild(c);
+      hundCoins.push(c);
+    }
+    // 10えんだまは じぶんの だん（さいごの だん）の たかさに
+    const tenCoins = [];
+    const tenY = Math.min(gridY + q.h * rowGap, H - cs - pad);
+    const tStartX = Math.max(pad, (W - q.t * (cs + 8)) / 2);
+    for (let i = 0; i < q.t; i++) {
+      const c = makeCoin("ten", cs);
+      c.classList.add("pop");
+      place(c, tStartX + i * (cs + 8), tenY);
+      stage.appendChild(c);
+      tenCoins.push(c);
+    }
+
+    // 100えんだまを タッチすると パカン！と われる
+    let cracked = 0;
+    let tensMoved = false;
+    function moveTens() {
+      if (tensMoved) return;
+      tensMoved = true;
+      tenCoins.forEach((c, i) => {
+        c.style.setProperty("--coin", gridCs + "px");
+        const s = slot(q.h * 10 + i);
+        place(c, s.x, s.y);
+      });
+    }
+    function crackCoin(big, g) {
+      if (big.dataset.done) return;
+      big.dataset.done = "1";
+      big.classList.remove("crackable");
+      sndPakan();
+      big.classList.add("crack");
+      moveTens();
+      const bx = parseFloat(big.style.left) + bigCs / 2;
+      const by = parseFloat(big.style.top) + bigCs / 2;
+      burst("パカン！", bx, by, true);
+      later(() => {
+        big.remove();
+        // 10えんだまが 10こ とびだして、その だんに ならぶ
+        for (let i = 0; i < 10; i++) {
+          const c = makeCoin("ten", gridCs);
+          c.classList.add("pop");
+          place(c, bx - gridCs / 2 + rand(-14, 14), by - gridCs / 2 + rand(-14, 14));
+          stage.appendChild(c);
+          const s = slot(g * 10 + i);
+          later(() => place(c, s.x, s.y), 60 + i * 45);
+        }
+        burst("ピョピョピョッ！", bx, Math.min(H - 30, by + 56), false);
+        // だんの バッジ（10こ、20こ、30こ…）
+        later(() => {
+          const badge = document.createElement("div");
+          badge.className = "row-badge";
+          const s = slot(g * 10 + 9);
+          badge.style.left = (s.x + gridCs + 10) + "px";
+          badge.style.top = (s.y + gridCs / 2 - 13) + "px";
+          badge.textContent = ((g + 1) * 10) + "こ";
+          stage.appendChild(badge);
+          later(() => badge.classList.add("show"), 30);
+        }, 650);
+        // ぜんぶ われたら ごうけいの バッジ
+        cracked++;
+        if (cracked === q.h) {
+          later(() => {
+            const badge = document.createElement("div");
+            badge.className = "row-badge";
+            const s = slot(q.h * 10 + q.t - 1);
+            badge.style.left = (s.x + gridCs + 10) + "px";
+            badge.style.top = (s.y + gridCs / 2 - 13) + "px";
+            badge.textContent = "ぜんぶで " + total + "こ！";
+            stage.appendChild(badge);
+            later(() => badge.classList.add("show"), 30);
+          }, 900);
+        }
+      }, 420);
+    }
+    hundCoins.forEach((big, g) => {
+      big.classList.add("crackable");
+      big.onclick = () => crackCoin(big, g);
+    });
+  }
+
+  // ───────── こたえボタン ─────────
+  function buildAnswers(choices, answer) {
+    const box = $("answers");
+    box.innerHTML = "";
+    choices.forEach((v) => {
+      const b = document.createElement("button");
+      b.className = "ans-btn";
+      b.textContent = v;
+      b.onclick = () => onAnswer(b, v === answer);
+      box.appendChild(b);
+    });
+  }
+
+  function onAnswer(btn, ok) {
+    if (state.locked || !state.playing) return;
+    const fb = $("feedback");
+    if (ok) {
+      state.locked = true;
+      state.score++;
+      $("score-num").textContent = state.score;
+      btn.classList.add("correct");
+      document.querySelectorAll(".ans-btn").forEach((b) => (b.disabled = true));
+      sndGood();
+      fb.textContent = shuffle(["わーい！ せいかい！", "やったね！", "ピンポーン！", "すごい！"])[0];
+      fb.className = "feedback good show";
+      stage.querySelectorAll(".coin").forEach((c) => c.classList.add("happy"));
+      later(nextQuestion, 1100);
+    } else {
+      btn.classList.add("wrong");
+      btn.disabled = true;
+      sndBad();
+      fb.textContent = "おろろ？";
+      fb.className = "feedback bad show";
+      later(() => { fb.className = "feedback"; }, 800);
+      stage.querySelectorAll(".coin").forEach((c) => {
+        c.classList.add("oops");
+        later(() => c.classList.remove("oops"), 550);
+      });
+    }
+  }
+
+  // ───────── もんだいの すすめかた ─────────
+  function nextQuestion() {
+    if (!state.playing) return;
+    clearAnims();
+    clearStage();
+    state.locked = false;
+    if (state.mode === "A") {
+      const q = questionA();
+      state.answer = q.answer;
+      buildA(q);
+      buildAnswers(q.choices, q.answer);
+    } else {
+      const q = questionB();
+      state.answer = q.answer;
+      buildB(q);
+      buildAnswers(q.choices, q.answer);
+    }
+  }
+
+  // ───────── タイマー ─────────
+  function tick() {
+    state.time--;
+    $("time-num").textContent = state.time;
+    const fill = $("time-fill");
+    fill.style.width = (state.time / 60 * 100) + "%";
+    if (state.time <= 10) {
+      $("hud-time").classList.add("low");
+      fill.classList.add("low");
+    }
+    if (state.time <= 0) finish();
+  }
+
+  // ───────── はじめる・おわる ─────────
+  function startGame(mode) {
+    state.mode = mode;
+    state.score = 0;
+    state.time = 60;
+    state.playing = true;
+    state.locked = false;
+    $("score-num").textContent = "0";
+    $("time-num").textContent = "60";
+    $("hud-time").classList.remove("low");
+    const fill = $("time-fill");
+    fill.classList.remove("low");
+    fill.style.width = "100%";
+    // タイムあり／なしの きりかえ
+    $("hud-time").hidden = !state.timed;
+    $("time-bar").hidden = !state.timed;
+    $("btn-finish").hidden = state.timed;
+    show("screen-game");
+    clearInterval(state.timerId);
+    if (state.timed) state.timerId = setInterval(tick, 1000);
+    // ステージの サイズが きまってから つくる
+    requestAnimationFrame(() => requestAnimationFrame(nextQuestion));
+  }
+
+  function finish() {
+    state.playing = false;
+    clearInterval(state.timerId);
+    clearAnims();
+    sndFinish();
+    $("result-head").textContent = state.timed ? "⏱ じかんに なったよ！" : "✋ ここまで がんばったね！";
+    $("result-num").textContent = state.score;
+    const s = state.score;
+    let msg;
+    if (s >= 12)     msg = "きみは 10えんだま だいだいだいマスターだ！！";
+    else if (s >= 8) msg = "きみは 10えんだま だいマスターだ！";
+    else if (s >= 4) msg = "きみは 10えんだま マスターだ！";
+    else if (s >= 1) msg = "いいちょうし！ つぎは マスターを めざそう！";
+    else             msg = "コインたちが おうえんしてるよ！ もういちど やってみよう！";
+    $("result-msg").textContent = msg;
+    const rc = $("result-coins");
+    rc.innerHTML = "";
+    const n = Math.min(Math.max(s, 1), 14);
+    for (let i = 0; i < n; i++) {
+      const c = makeCoin(i % 5 === 4 ? "hund" : "ten", 44);
+      c.style.position = "relative";
+      c.style.animationDelay = (i * 0.08) + "s";
+      rc.appendChild(c);
+    }
+    show("screen-result");
+  }
+
+  function goHome() {
+    state.playing = false;
+    clearInterval(state.timerId);
+    clearAnims();
+    clearStage();
+    show("screen-title");
+  }
+
+  // ───────── ボタン ─────────
+  function setTimed(v) {
+    state.timed = v;
+    $("tg-timed").classList.toggle("selected", v);
+    $("tg-free").classList.toggle("selected", !v);
+  }
+  $("tg-timed").onclick = () => setTimed(true);
+  $("tg-free").onclick = () => setTimed(false);
+  $("btn-finish").onclick = finish;
+  $("btn-mode-a").onclick = () => startGame("A");
+  $("btn-mode-b").onclick = () => startGame("B");
+  $("btn-again").onclick = () => startGame(state.mode);
+  $("btn-other").onclick = () => startGame(state.mode === "A" ? "B" : "A");
+  $("btn-home").onclick = goHome;
+  $("btn-quit").onclick = goHome;
+})();
+</script>
+</body>
+</html>
